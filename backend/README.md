@@ -1,10 +1,34 @@
-# Backend — SkyGrid Monitor
+# Backend — SkyGrid Monitor (FastAPI)
 
-Módulo de API REST, autenticación por roles, ingesta de mediciones/clima, procesamiento de elevación (DEM) e interpolación espacial (IDW y Kriging).
+API REST geoespacial y ambiental construida con **Python + FastAPI + SQLAlchemy**.
 
-## Responsabilidades (RF)
-- **RF-10:** Autenticación JWT y control de acceso por roles (`admin`, `tecnico`, `analista`, `consulta`).
-- **RF-01 y RF-03:** Gestión de zonas geográficas (coordenadas, elevación, polígonos) y estaciones de monitoreo.
-- **RF-04 y RF-05:** Registro e importación CSV/Excel de contaminantes (`PM2.5`, `PM10`, `NO2`, `SO2`, `CO`, `O3`) y variables meteorológicas.
-- **RF-02 y RF-06:** Procesamiento de modelos digitales de elevación (DEM) e interpolación espacial (IDW / Kriging).
-- **RF-07, RF-08, RF-09:** Detección de zonas críticas, comparación temporal y datos para reportes.
+## Cómo levantar el servidor en desarrollo
+
+Desde la carpeta `backend/`:
+
+```powershell
+.\.venv\Scripts\uvicorn.exe app.main:app --reload --port 8000
+```
+
+* **Documentación interactiva Swagger UI:** http://localhost:8000/docs
+* **Health check:** http://localhost:8000/health
+
+## Usuarios Semilla (Creados automáticamente al iniciar)
+
+| Rol | Correo | Contraseña | Permisos principales |
+| :--- | :--- | :--- | :--- |
+| `admin` | `admin@skygrid.mx` | `Admin123!` | Gestión de usuarios, estaciones, zonas y configuración |
+| `tecnico` | `tecnico@skygrid.mx` | `Tecnico123!` | Captura/importación geográfica, contaminantes y meteorología |
+| `analista` | `analista@skygrid.mx` | `Analista123!` | Zonas de estudio, mapas de interpolación, análisis y reportes |
+| `consulta` | `consulta@skygrid.mx` | `Consulta123!` | Solo lectura de mapas, estaciones, indicadores y reportes |
+
+## Ejecutar pruebas automatizadas
+
+```powershell
+.\.venv\Scripts\pytest.exe -v
+```
+
+## Módulos implementados (Fase 1 / Día 1)
+- **RF-10 (`app/routers/auth.py`):** Login JWT, logout, perfil `/auth/me`, CRUD de usuarios y control de acceso por los 4 roles.
+- **RF-01 (`app/routers/geo.py`):** CRUD de coordenadas/elevaciones y polígonos GeoJSON, validación geográfica estricta e importador masivo `.csv`, `.xlsx` y `.geojson`.
+- **RF-03 (`app/routers/stations.py`):** CRUD de estaciones de monitoreo, activación/desactivación e historial unificado por estación.
