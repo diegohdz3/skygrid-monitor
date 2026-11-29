@@ -1,0 +1,319 @@
+openapi: 3.0.3
+info:
+  title: SkyGrid Monitor API
+  version: 1.0.0
+  description: >
+    Contrato base de API para desacoplar el desarrollo paralelo entre Backend,
+    Frontend y QA (RF-01 a RF-10).
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Servidor local de desarrollo
+
+paths:
+  /auth/login:
+    post:
+      summary: Iniciar sesión (RF-10.1)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Sesión iniciada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token:
+                    type: string
+                  token_type:
+                    type: string
+                    example: bearer
+                  user:
+                    $ref: '#/components/schemas/User'
+
+  /users:
+    get:
+      summary: Listar usuarios (RF-10.2 - Solo admin)
+      responses:
+        '200':
+          description: Lista de usuarios
+    post:
+      summary: Crear usuario y asignar rol (RF-10.2, RF-10.3)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+      responses:
+        '201':
+          description: Usuario creado
+
+  /geo/zones:
+    get:
+      summary: Consultar puntos y polígonos de zonas de estudio (RF-01)
+      responses:
+        '200':
+          description: Colección GeoJSON de zonas y puntos registrados
+    post:
+      summary: Registrar punto o polígono de zona de estudio (RF-01.1, RF-01.2, RF-01.5)
+      responses:
+        '201':
+          description: Zona registrada
+
+  /geo/terrain/dem:
+    post:
+      summary: Importar modelo digital de elevación DEM (RF-02.1, RF-02.2)
+      responses:
+        '201':
+          description: DEM procesado correctamente
+    get:
+      summary: Obtener malla de elevación para renderizado 3D (RF-02.3, RF-02.4)
+      responses:
+        '200':
+          description: Matriz/grilla de elevaciones y límites geográficos
+
+  /stations:
+    get:
+      summary: Listar estaciones de monitoreo (RF-03.7)
+      responses:
+        '200':
+          description: Lista de estaciones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Station'
+    post:
+      summary: Registrar nueva estación de monitoreo (RF-03.1 - RF-03.4)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Station'
+      responses:
+        '201':
+          description: Estación creada
+
+  /measurements:
+    get:
+      summary: Consultar mediciones filtradas por estación, contaminante y rango de fechas (RF-04.9, RF-08.1)
+      parameters:
+        - in: query
+          name: station_id
+          schema:
+            type: string
+        - in: query
+          name: pollutant
+          schema:
+            $ref: '#/components/schemas/PollutantType'
+        - in: query
+          name: from
+          schema:
+            type: string
+            format: date-time
+        - in: query
+          name: to
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Lista de mediciones
+    post:
+      summary: Registrar medición manual de contaminante (RF-04.1 - RF-04.7)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Measurement'
+      responses:
+        '201':
+          description: Medición registrada
+
+  /measurements/import:
+    post:
+      summary: Importar mediciones masivas desde CSV o Excel (RF-04.8)
+      responses:
+        '200':
+          description: Resumen de registros importados y errores de validación
+
+  /weather:
+    get:
+      summary: Consultar historial meteorológico (RF-05.6)
+      responses:
+        '200':
+          description: Lista de observaciones meteorológicas
+    post:
+      summary: Registrar variables meteorológicas (RF-05.1 - RF-05.5)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WeatherObservation'
+      responses:
+        '201':
+          description: Observación registrada
+
+  /maps/interpolation:
+    get:
+      summary: Generar grilla espacial de contaminación mediante IDW o Kriging (RF-06, RF-07)
+      parameters:
+        - in: query
+          name: pollutant
+          required: true
+          schema:
+            $ref: '#/components/schemas/PollutantType'
+        - in: query
+          name: method
+          required: true
+          schema:
+            type: string
+            enum: [idw, kriging]
+        - in: query
+          name: timestamp
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: >
+            Devuelve mediciones reales en estaciones + grilla estimada interpolada,
+            estadísticas (min, max, avg) y zonas críticas según umbrales.
+
+  /analytics/compare:
+    get:
+      summary: Comparar concentraciones entre dos o más fechas/periodos (RF-08.2)
+      responses:
+        '200':
+          description: Series comparativas por estación y contaminante
+
+  /reports:
+    get:
+      summary: Datos estructurados para reportes por contaminante o estación (RF-07.7, RF-09)
+      responses:
+        '200':
+          description: Resumen listo para visualización o exportación PDF
+
+components:
+  schemas:
+    Role:
+      type: string
+      enum: [admin, tecnico, analista, consulta]
+
+    PollutantType:
+      type: string
+      enum: [PM2.5, PM10, NO2, SO2, CO, O3]
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+
+    UserCreate:
+      type: object
+      required: [name, email, password, role]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        role:
+          $ref: '#/components/schemas/Role'
+
+    Station:
+      type: object
+      required: [code, name, latitude, longitude, elevation_msnm]
+      properties:
+        id:
+          type: string
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        location_name:
+          type: string
+        latitude:
+          type: number
+          minimum: -90
+          maximum: 90
+        longitude:
+          type: number
+          minimum: -180
+          maximum: 180
+        elevation_msnm:
+          type: number
+        is_active:
+          type: boolean
+          default: true
+
+    Measurement:
+      type: object
+      required: [station_id, pollutant, value, unit, measured_at]
+      properties:
+        id:
+          type: string
+        station_id:
+          type: string
+        pollutant:
+          $ref: '#/components/schemas/PollutantType'
+        value:
+          type: number
+        unit:
+          type: string
+          enum: [ug/m3, ppm]
+        measured_at:
+          type: string
+          format: date-time
+
+    WeatherObservation:
+      type: object
+      required: [station_id, temperature_c, wind_speed, wind_speed_unit, wind_direction_deg, observed_at]
+      properties:
+        id:
+          type: string
+        station_id:
+          type: string
+        temperature_c:
+          type: number
+        wind_speed:
+          type: number
+        wind_speed_unit:
+          type: string
+          enum: [m/s, km/h]
+        wind_direction_deg:
+          type: number
+          minimum: 0
+          maximum: 360
+        wind_direction_cardinal:
+          type: string
+          example: NE
+        observed_at:
+          type: string
+          format: date-time
