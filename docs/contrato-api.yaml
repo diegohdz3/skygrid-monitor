@@ -200,7 +200,7 @@ paths:
 
   /maps/interpolation:
     get:
-      summary: Generar grilla espacial de contaminación mediante IDW o Kriging (RF-06, RF-07)
+      summary: Generar grilla espacial de contaminación mediante IDW o Kriging + capa 3D (RF-06, RF-07)
       parameters:
         - in: query
           name: pollutant
@@ -221,22 +221,70 @@ paths:
       responses:
         '200':
           description: >
-            Devuelve mediciones reales en estaciones + grilla estimada interpolada,
-            estadísticas (min, max, avg) y zonas críticas según umbrales.
+            Devuelve mediciones reales en estaciones (is_estimated=false) + grilla estimada interpolada
+            (is_estimated=true), heatmap_points, zonas críticas y terrain_3d_overlay.
+
+  /maps/export:
+    get:
+      summary: Exportar mapa de contaminación interpolado como PNG o PDF (RF-06.9)
+      responses:
+        '200':
+          description: Archivo binario image/png o application/pdf
+
+  /analytics/critical-zones:
+    get:
+      summary: Ranking de estaciones más contaminadas, estadísticas y zonas críticas (RF-07.1 - RF-07.6)
+      responses:
+        '200':
+          description: Estadísticas globales, ranking de estaciones y zonas espaciales críticas
+
+  /analytics/temporal:
+    get:
+      summary: Consultar mediciones agregadas por día, semana, mes o año (RF-08.1)
+      responses:
+        '200':
+          description: Serie temporal agregada (min, max, avg, sample_count)
 
   /analytics/compare:
     get:
       summary: Comparar concentraciones entre dos o más fechas/periodos (RF-08.2)
       responses:
         '200':
-          description: Series comparativas por estación y contaminante
+          description: Series comparativas por estación, fecha y variación porcentual
 
   /reports:
     get:
-      summary: Datos estructurados para reportes por contaminante o estación (RF-07.7, RF-09)
+      summary: Reportes unificados en JSON, CSV o PDF (RF-07.7, RF-09)
       responses:
         '200':
-          description: Resumen listo para visualización o exportación PDF
+          description: Reporte estructurado o descargable (CSV/PDF)
+
+  /reports/by-pollutant:
+    get:
+      summary: Generar reporte de concentraciones por contaminante en JSON, CSV o PDF (RF-09.1)
+      responses:
+        '200':
+          description: Reporte por contaminante
+
+  /reports/by-station/{station_ref}:
+    get:
+      summary: Generar reporte integral por estación de monitoreo en JSON, CSV o PDF (RF-09.2)
+      parameters:
+        - in: path
+          name: station_ref
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Reporte por estación
+
+  /reports/critical-zones:
+    get:
+      summary: Generar reporte de zonas con mayor concentración en JSON, CSV o PDF (RF-07.7)
+      responses:
+        '200':
+          description: Reporte de zonas críticas
 
 components:
   schemas:

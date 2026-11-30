@@ -151,28 +151,39 @@ def seed_initial_data(db: Session) -> None:
         db.flush()
 
         now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
-        sample_pm25 = [42.5, 18.2, 63.8, 24.1]
-        for st, pm_val in zip(stations, sample_pm25):
-            db.add(
-                Measurement(
-                    station_id=st.id,
-                    pollutant="PM2.5",
-                    value=pm_val,
-                    unit="ug/m3",
-                    measured_at=now - timedelta(hours=1),
+        base_profiles = [
+            {"PM2.5": 44.0, "PM10": 92.0, "NO2": 68.0, "SO2": 28.0, "CO": 3.8, "O3": 112.0, "temp": 28.5, "wind": 2.6},
+            {"PM2.5": 16.5, "PM10": 38.0, "NO2": 24.0, "SO2": 11.0, "CO": 1.2, "O3": 88.0, "temp": 22.0, "wind": 5.4},
+            {"PM2.5": 64.2, "PM10": 168.0, "NO2": 115.0, "SO2": 82.0, "CO": 6.4, "O3": 145.0, "temp": 30.2, "wind": 1.8},
+            {"PM2.5": 23.8, "PM10": 54.0, "NO2": 35.0, "SO2": 16.0, "CO": 1.9, "O3": 96.0, "temp": 25.0, "wind": 4.1},
+        ]
+        # Generar historial de 5 días para análisis temporal y comparación por fechas (RF-08)
+        for day_offset in range(4, -1, -1):
+            ts = now - timedelta(days=day_offset, hours=1)
+            day_factor = 1.0 + (0.08 * (2 - day_offset))
+            for st, prof in zip(stations, base_profiles):
+                for pol in ("PM2.5", "PM10", "NO2", "SO2", "CO", "O3"):
+                    unit = "ppm" if pol == "CO" else "ug/m3"
+                    db.add(
+                        Measurement(
+                            station_id=st.id,
+                            pollutant=pol,
+                            value=round(prof[pol] * day_factor, 2),
+                            unit=unit,
+                            measured_at=ts,
+                        )
+                    )
+                db.add(
+                    WeatherObservation(
+                        station_id=st.id,
+                        temperature_c=round(prof["temp"] + (0.4 * (2 - day_offset)), 1),
+                        wind_speed=round(prof["wind"], 2),
+                        wind_speed_unit="m/s",
+                        wind_direction_deg=45.0,
+                        wind_direction_cardinal="NE",
+                        observed_at=ts,
+                    )
                 )
-            )
-            db.add(
-                WeatherObservation(
-                    station_id=st.id,
-                    temperature_c=27.5,
-                    wind_speed=3.4,
-                    wind_speed_unit="m/s",
-                    wind_direction_deg=45.0,
-                    wind_direction_cardinal="NE",
-                    observed_at=now - timedelta(hours=1),
-                )
-            )
 
     if db.query(GeoFeature).count() == 0:
         study_polygon = GeoFeature(

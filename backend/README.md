@@ -39,3 +39,9 @@ Desde la carpeta `backend/`:
 - **RF-04 (`app/routers/measurements.py`):** CRUD de concentraciones (`PM2.5`, `PM10`, `NO2`, `SO2`, `CO`, `O3`), validación numérica con rangos configurables (`/measurements/configs`) e importador `.csv` y `.xlsx`.
 - **RF-05 (`app/routers/weather.py`):** Registro e importación `.csv`/`.xlsx` de temperatura (`°C`), velocidad (`m/s`, `km/h`) y dirección del viento (grados `0-360` o puntos cardinales), más correlación de Pearson con contaminantes (`/weather/correlation`).
 - **RF-02 (`app/routers/terrain.py`):** Modelos Digitales de Elevación (DEM) en `.json`, `.csv` (interpolado a grilla) y `.asc` (Esri ASCII Grid), generando malla 3D con superposición de estaciones proyectadas (`/geo/terrain/dem`).
+
+### Fase 3 (Completa RF-01 a RF-10)
+- **RF-06 (`app/routers/maps.py`, `app/services/interpolation.py`):** Mapas de contaminación mediante interpolación espacial **IDW** y **Ordinary Kriging**, diferenciando explícitamente mediciones reales vs. estimaciones, superposición cromática sobre la malla 3D (`terrain_3d_overlay`) y exportación descargable en **PNG y PDF** (`/maps/export`).
+- **RF-07 (`app/routers/analytics.py`):** Detección de zonas críticas según umbrales configurables, puntos de mapa de calor (`heatmap_points`), estadísticas (`mín`, `máx`, `promedio`) y ranking de estaciones con mayor contaminación (`/analytics/critical-zones`).
+- **RF-08 (`app/routers/analytics.py`):** Consultas agregadas por `day`, `week`, `month`, `year` (`/analytics/temporal`) y comparación entre dos o más fechas (`/analytics/compare`).
+- **RF-09 (`app/routers/reports.py`):** Reportes por contaminante (`/reports/by-pollutant`), por estación (`/reports/by-station/{ref}`) y de zonas críticas (`/reports/critical-zones`) exportables en **JSON, CSV y PDF**.
