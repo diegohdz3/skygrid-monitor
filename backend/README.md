@@ -28,7 +28,14 @@ Desde la carpeta `backend/`:
 .\.venv\Scripts\pytest.exe -v
 ```
 
-## Módulos implementados (Fase 1 / Día 1)
+## Módulos implementados
+
+### Fase 1 (Día 1)
 - **RF-10 (`app/routers/auth.py`):** Login JWT, logout, perfil `/auth/me`, CRUD de usuarios y control de acceso por los 4 roles.
 - **RF-01 (`app/routers/geo.py`):** CRUD de coordenadas/elevaciones y polígonos GeoJSON, validación geográfica estricta e importador masivo `.csv`, `.xlsx` y `.geojson`.
 - **RF-03 (`app/routers/stations.py`):** CRUD de estaciones de monitoreo, activación/desactivación e historial unificado por estación.
+
+### Fase 2 (Día 2)
+- **RF-04 (`app/routers/measurements.py`):** CRUD de concentraciones (`PM2.5`, `PM10`, `NO2`, `SO2`, `CO`, `O3`), validación numérica con rangos configurables (`/measurements/configs`) e importador `.csv` y `.xlsx`.
+- **RF-05 (`app/routers/weather.py`):** Registro e importación `.csv`/`.xlsx` de temperatura (`°C`), velocidad (`m/s`, `km/h`) y dirección del viento (grados `0-360` o puntos cardinales), más correlación de Pearson con contaminantes (`/weather/correlation`).
+- **RF-02 (`app/routers/terrain.py`):** Modelos Digitales de Elevación (DEM) en `.json`, `.csv` (interpolado a grilla) y `.asc` (Esri ASCII Grid), generando malla 3D con superposición de estaciones proyectadas (`/geo/terrain/dem`).

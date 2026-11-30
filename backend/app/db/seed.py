@@ -1,3 +1,4 @@
+import math
 from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Session
 
@@ -7,6 +8,7 @@ from app.db.models import (
     Measurement,
     PollutantConfig,
     Station,
+    TerrainDEM,
     User,
     WeatherObservation,
 )
@@ -188,5 +190,36 @@ def seed_initial_data(db: Session) -> None:
             ],
         )
         db.add(study_polygon)
+
+    if db.query(TerrainDEM).count() == 0:
+        rows, cols = 20, 20
+        min_lat, max_lat = 16.7000, 16.8000
+        min_lon, max_lon = -93.1900, -93.0400
+        grid: list[list[float]] = []
+        for r in range(rows):
+            ny = (r / (rows - 1)) * 2.0 - 1.0  # -1 (sur) a +1 (norte)
+            row_vals: list[float] = []
+            for c in range(cols):
+                nx = (c / (cols - 1)) * 2.0 - 1.0  # -1 (poniente) a +1 (oriente)
+                # Valle central (~515 m) rodeado de meseta sur y cañón norte (~950 m)
+                valley = 515.0 + 380.0 * (ny**2) + 85.0 * (nx**2) + 45.0 * math.sin(nx * 2.5) * math.cos(ny * 2.0)
+                row_vals.append(round(valley, 1))
+            grid.append(row_vals)
+
+        flat = [v for row in grid for v in row]
+        db.add(
+            TerrainDEM(
+                name="DEM Valle Central (Semilla 20x20)",
+                rows=rows,
+                cols=cols,
+                min_lat=min_lat,
+                max_lat=max_lat,
+                min_lon=min_lon,
+                max_lon=max_lon,
+                min_elevation=min(flat),
+                max_elevation=max(flat),
+                elevation_grid=grid,
+            )
+        )
 
     db.commit()

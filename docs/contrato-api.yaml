@@ -74,15 +74,22 @@ paths:
 
   /geo/terrain/dem:
     post:
-      summary: Importar modelo digital de elevación DEM (RF-02.1, RF-02.2)
+      summary: Registrar modelo digital de elevación DEM en JSON (RF-02.1, RF-02.2)
       responses:
         '201':
           description: DEM procesado correctamente
     get:
-      summary: Obtener malla de elevación para renderizado 3D (RF-02.3, RF-02.4)
+      summary: Obtener malla 3D del terreno + estaciones superpuestas (RF-02.3 - RF-02.6)
       responses:
         '200':
-          description: Matriz/grilla de elevaciones y límites geográficos
+          description: Matriz de elevaciones, dimensiones 3D y estaciones proyectadas
+
+  /geo/terrain/dem/import:
+    post:
+      summary: Importar archivo DEM (.json, .csv topográfico o .asc Esri ASCII Grid) (RF-02.1)
+      responses:
+        '201':
+          description: Archivo DEM procesado e interpolado a grilla 3D
 
   /stations:
     get:
@@ -152,6 +159,13 @@ paths:
         '200':
           description: Resumen de registros importados y errores de validación
 
+  /measurements/configs:
+    get:
+      summary: Consultar rangos válidos y umbrales configurables por contaminante (RF-04.10, RF-07.2)
+      responses:
+        '200':
+          description: Configuración de rangos y umbrales de los 6 contaminantes
+
   /weather:
     get:
       summary: Consultar historial meteorológico (RF-05.6)
@@ -159,7 +173,7 @@ paths:
         '200':
           description: Lista de observaciones meteorológicas
     post:
-      summary: Registrar variables meteorológicas (RF-05.1 - RF-05.5)
+      summary: Registrar variables meteorológicas en °C, m/s o km/h, grados o cardinales (RF-05.1 - RF-05.5)
       requestBody:
         required: true
         content:
@@ -169,6 +183,20 @@ paths:
       responses:
         '201':
           description: Observación registrada
+
+  /weather/import:
+    post:
+      summary: Importar observaciones meteorológicas desde CSV o Excel
+      responses:
+        '200':
+          description: Resumen de registros importados y errores
+
+  /weather/correlation:
+    get:
+      summary: Relacionar variables meteorológicas con concentraciones de contaminantes (RF-05.7)
+      responses:
+        '200':
+          description: Registros emparejados y correlación de Pearson (temperatura/viento vs contaminante)
 
   /maps/interpolation:
     get:
